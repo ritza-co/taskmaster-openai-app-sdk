@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taskmaster - Task List</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            padding: 16px;
+            background: #f8f9fa;
+        }
+
+        .task-list-container {
+            max-width: 800px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .refresh-button {
+            padding: 8px 16px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: background 0.2s;
+        }
+
+        .refresh-button:hover {
+            background: #2563eb;
+        }
+
+        .refresh-button:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .filter-container {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+        }
+
+        .filter-button {
+            padding: 6px 12px;
+            border: 1px solid #d1d5db;
+            background: white;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.2s;
+        }
+
+        .filter-button:hover {
+            background: #f3f4f6;
+        }
+
+        .filter-button.active {
+            background: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+
+        .task-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+            transition: box-shadow 0.2s;
+        }
+
+        .task-card:hover {
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .task-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 4px;
+        }
+
+        .task-description {
+            color: #6b7280;
+            font-size: 14px;
+            margin-bottom: 12px;
+            line-height: 1.5;
+        }
+
+        .task-meta {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .task-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        .task-info {
+            display: flex;
+            gap: 12px;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+
+        .btn {
+            padding: 6px 12px;
+            border: none;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-edit {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .btn-edit:hover {
+            background: #bfdbfe;
+        }
+
+        .btn-delete {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .btn-delete:hover {
+            background: #fecaca;
+        }
+
+        .modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            max-width: 500px;
+            width: 90%;
+            max-height: 80vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1a1a1a;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 24px;
+            cursor: pointer;
+            color: #6b7280;
+            padding: 0;
+            width: 32px;
+            height: 32px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 4px;
+        }
+
+        .modal-close:hover {
+            background: #f3f4f6;
+        }
+
+        .form-group {
+            margin-bottom: 16px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 6px;
+        }
+
+        .form-input, .form-textarea, .form-select {
+            width: 100%;
+            padding: 8px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-input:focus, .form-textarea:focus, .form-select:focus {
+            outline: none;
+            border-color: #3b82f6;
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 80px;
+        }
+
+        .modal-actions {
+            display: flex;
+            gap: 12px;
+            margin-top: 20px;
+        }
+
+        .btn-primary {
+            flex: 1;
+            padding: 10px 16px;
+            background: #3b82f6;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+
+        .btn-primary:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            flex: 1;
+            padding: 10px 16px;
+            background: #f3f4f6;
+            color: #374151;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .btn-secondary:hover {
+            background: #e5e7eb;
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .status-backlog { background: #f3f4f6; color: #6b7280; }
+        .status-triage { background: #fef3c7; color: #92400e; }
+        .status-todo { background: #dbeafe; color: #1e40af; }
+        .status-in_progress { background: #c7d2fe; color: #4338ca; }
+        .status-done { background: #d1fae5; color: #065f46; }
+        .status-canceled { background: #fee2e2; color: #991b1b; }
+
+        .project-badge {
+            padding: 4px 10px;
+            background: #f3f4f6;
+            border-radius: 12px;
+            font-size: 12px;
+            color: #374151;
+        }
+
+        .timestamp {
+            font-size: 12px;
+            color: #9ca3af;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #6b7280;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #6b7280;
+        }
+
+        .loading-spinner {
+            display: inline-block;
+            width: 40px;
+            height: 40px;
+            border: 4px solid #f3f4f6;
+            border-top-color: #3b82f6;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 16px;
+            border-radius: 8px;
+            margin-bottom: 16px;
+        }
+    </style>
+</head>
+<body>
+    <div id="taskmaster-list-root"></div>
+
+    <script type="module">
+        // Task List Widget for Taskmaster - Fetches directly from API
+        (async function() {
+            const root = document.getElementById('taskmaster-list-root');
+
+            const API_BASE_URL = 'https://taskmaster-speakeasyapi.vercel.app/api';
+
+            let tasks = [];
+            let projects = {};
+            let currentFilter = 'all';
+            let isLoading = false;
+
+            // Show loading state
+            function showLoading() {
+                root.innerHTML = `
+                    <div class="task-list-container">
+                        <div class="loading">
+                            <div class="loading-spinner"></div>
+                            <p style="margin-top: 16px;">Loading tasks...</p>
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Show error state
+            function showError(message) {
+                root.innerHTML = `
+                    <div class="task-list-container">
+                        <div class="error">
+                            <strong>Error:</strong> ${message}
+                        </div>
+                        <button class="refresh-button" onclick="window.loadTasks()" style="margin-top: 16px;">
+                            Try Again
+                        </button>
+                    </div>
+                `;
+            }
+
+            // Load data using window.openai.callTool
+            async function loadData() {
+                if (isLoading) return;
+
+                isLoading = true;
+                showLoading();
+
+                try {
+                    console.log('Calling list-tasks tool...');
+                    const tasksResult = await window.openai.callTool('list-tasks', {});
+                    console.log('Tasks result:', tasksResult);
+
+                    console.log('Calling list-projects tool...');
+                    const projectsResult = await window.openai.callTool('list-projects', {});
+                    console.log('Projects result:', projectsResult);
+
+                    // Extract data from tool results
+                    tasks = tasksResult?.structuredContent?.tasks || [];
+
+                    // Convert projects array to lookup object
+                    const projectsArray = projectsResult?.structuredContent?.projects || [];
+                    projects = projectsArray.reduce((acc, project) => {
+                        acc[project.id] = project.name;
+                        return acc;
+                    }, {});
+
+                    console.log('Loaded tasks:', tasks.length);
+                    console.log('Loaded projects:', Object.keys(projects).length);
+
+                    render();
+                } catch (error) {
+                    console.error('Failed to load data:', error);
+                    showError(error.message || 'Failed to load tasks');
+                } finally {
+                    isLoading = false;
+                }
+            }
+
+            // Format date
+            function formatDate(dateStr) {
+                const date = new Date(dateStr);
+                return date.toLocaleDateString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric'
+                });
+            }
+
+            // Get project name
+            function getProjectName(projectId) {
+                return projects[projectId] || 'No Project';
+            }
+
+            // Get task status with fallback
+            function getTaskStatus(task) {
+                return task.status || 'todo';
+            }
+
+            // Render the task list
+            function render() {
+                // Filter tasks based on current filter
+                const filteredTasks = currentFilter === 'all'
+                    ? tasks
+                    : tasks.filter(task => getTaskStatus(task) === currentFilter);
+
+                const statusCounts = tasks.reduce((acc, task) => {
+                    const status = getTaskStatus(task);
+                    acc[status] = (acc[status] || 0) + 1;
+                    return acc;
+                }, {});
+
+                const html = `
+                    <div class="task-list-container">
+                        <div class="header">
+                            <h1>Tasks (${tasks.length})</h1>
+                        </div>
+
+                        <div class="filter-container">
+                            <button class="filter-button ${currentFilter === 'all' ? 'active' : ''}"
+                                    onclick="window.setFilter('all')">
+                                All (${tasks.length})
+                            </button>
+                            <button class="filter-button ${currentFilter === 'backlog' ? 'active' : ''}"
+                                    onclick="window.setFilter('backlog')">
+                                Backlog (${statusCounts.backlog || 0})
+                            </button>
+                            <button class="filter-button ${currentFilter === 'todo' ? 'active' : ''}"
+                                    onclick="window.setFilter('todo')">
+                                To Do (${statusCounts.todo || 0})
+                            </button>
+                            <button class="filter-button ${currentFilter === 'in_progress' ? 'active' : ''}"
+                                    onclick="window.setFilter('in_progress')">
+                                In Progress (${statusCounts.in_progress || 0})
+                            </button>
+                            <button class="filter-button ${currentFilter === 'done' ? 'active' : ''}"
+                                    onclick="window.setFilter('done')">
+                                Done (${statusCounts.done || 0})
+                            </button>
+                        </div>
+
+                        ${filteredTasks.length === 0 ? `
+                            <div class="empty-state">
+                                <div class="empty-state-icon">📋</div>
+                                <p>${currentFilter === 'all' ? 'No tasks found' : `No ${currentFilter.replace('_', ' ')} tasks`}</p>
+                                <p style="font-size: 14px; margin-top: 8px; color: #9ca3af;">
+                                    Ask ChatGPT to create a task for you!
+                                </p>
+                            </div>
+                        ` : filteredTasks.map(task => {
+                            const status = getTaskStatus(task);
+                            return `
+                            <div class="task-card">
+                                <div class="task-title">${escapeHtml(task.title)}</div>
+                                <div class="task-description">${escapeHtml(task.description)}</div>
+                                <div class="task-meta">
+                                    <span class="status-badge status-${status.replace('_', '-')}">${status.replace('_', ' ')}</span>
+                                    ${task.project_id ? `<span class="project-badge">${escapeHtml(getProjectName(task.project_id))}</span>` : ''}
+                                    <span class="timestamp">Updated ${formatDate(task.updated_at)}</span>
+                                </div>
+                            </div>
+                        `}).join('')}
+                    </div>
+                `;
+
+                root.innerHTML = html;
+            }
+
+            // Escape HTML to prevent XSS
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            // Set filter function (exposed globally for onclick handlers)
+            window.setFilter = (filter) => {
+                currentFilter = filter;
+                render();
+            };
+
+            // Expose load function for refresh button
+            window.loadTasks = loadData;
+
+            // Wait for window.openai to be available, then load data
+            async function init() {
+                let attempts = 0;
+                while (!window.openai && attempts < 50) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    attempts++;
+                }
+
+                if (!window.openai) {
+                    showError('ChatGPT integration not available');
+                    return;
+                }
+
+                console.log('window.openai available, loading data...');
+                await loadData();
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>

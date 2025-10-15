@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create Task</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            padding: 20px;
+            background: #f8f9fa;
+        }
+
+        .creator-container {
+            max-width: 600px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        h1 {
+            font-size: 24px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 24px;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            color: #374151;
+            margin-bottom: 8px;
+        }
+
+        input, textarea, select {
+            width: 100%;
+            padding: 10px 12px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        input:focus, textarea:focus, select:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 12px;
+            margin-top: 24px;
+        }
+
+        button {
+            flex: 1;
+            padding: 12px 20px;
+            border: none;
+            border-radius: 6px;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-primary {
+            background: #3b82f6;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #2563eb;
+        }
+
+        .btn-primary:disabled {
+            background: #9ca3af;
+            cursor: not-allowed;
+        }
+
+        .btn-secondary {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        .btn-secondary:hover {
+            background: #e5e7eb;
+        }
+
+        .error {
+            background: #fee2e2;
+            border: 1px solid #fecaca;
+            color: #991b1b;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+
+        .success {
+            background: #d1fae5;
+            border: 1px solid #a7f3d0;
+            color: #065f46;
+            padding: 12px;
+            border-radius: 6px;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div id="task-creator-root"></div>
+
+    <script type="module">
+        (async function() {
+            const root = document.getElementById('task-creator-root');
+
+            let projects = [];
+            let isSubmitting = false;
+
+            function render(error = null, success = null) {
+                root.innerHTML = `
+                    <div class="creator-container">
+                        <h1>Create New Task</h1>
+
+                        ${error ? `<div class="error">${escapeHtml(error)}</div>` : ''}
+                        ${success ? `<div class="success">${escapeHtml(success)}</div>` : ''}
+
+                        <form id="task-form">
+                            <div class="form-group">
+                                <label for="title">Task Title *</label>
+                                <input
+                                    type="text"
+                                    id="title"
+                                    name="title"
+                                    placeholder="Enter task title"
+                                    required
+                                    maxlength="255"
+                                />
+                            </div>
+
+                            <div class="form-group">
+                                <label for="description">Description *</label>
+                                <textarea
+                                    id="description"
+                                    name="description"
+                                    placeholder="Enter task description"
+                                    required
+                                    maxlength="500"
+                                ></textarea>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="project_id">Project *</label>
+                                <select id="project_id" name="project_id" required>
+                                    <option value="">Select a project</option>
+                                    ${projects.map(p => `
+                                        <option value="${p.id}">${escapeHtml(p.name)}</option>
+                                    `).join('')}
+                                </select>
+                            </div>
+
+                            <div class="form-group">
+                                <label for="status">Status</label>
+                                <select id="status" name="status">
+                                    <option value="backlog">Backlog</option>
+                                    <option value="triage">Triage</option>
+                                    <option value="todo" selected>To Do</option>
+                                    <option value="in_progress">In Progress</option>
+                                    <option value="done">Done</option>
+                                    <option value="canceled">Canceled</option>
+                                </select>
+                            </div>
+
+                            <div class="button-group">
+                                <button type="submit" class="btn-primary" ${isSubmitting ? 'disabled' : ''}>
+                                    ${isSubmitting ? 'Creating...' : 'Create Task'}
+                                </button>
+                                <button type="button" class="btn-secondary" onclick="window.close()">
+                                    Cancel
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+                `;
+
+                // Attach form submit handler
+                const form = document.getElementById('task-form');
+                form.addEventListener('submit', handleSubmit);
+            }
+
+            async function handleSubmit(e) {
+                e.preventDefault();
+
+                if (isSubmitting) return;
+
+                const formData = new FormData(e.target);
+                const data = {
+                    title: formData.get('title'),
+                    description: formData.get('description'),
+                    project_id: formData.get('project_id'),
+                    status: formData.get('status') || 'todo',
+                };
+
+                isSubmitting = true;
+                render();
+
+                try {
+                    console.log('Creating task:', data);
+                    const result = await window.openai.callTool('create-task', data);
+                    console.log('Task created:', result);
+
+                    render(null, `Task "${data.title}" created successfully!`);
+
+                    // Clear form after 2 seconds
+                    setTimeout(() => {
+                        e.target.reset();
+                        render();
+                    }, 2000);
+                } catch (error) {
+                    console.error('Failed to create task:', error);
+                    render(error.message || 'Failed to create task');
+                } finally {
+                    isSubmitting = false;
+                }
+            }
+
+            function escapeHtml(text) {
+                const div = document.createElement('div');
+                div.textContent = text;
+                return div.innerHTML;
+            }
+
+            // Load projects
+            async function loadProjects() {
+                try {
+                    console.log('Loading projects...');
+                    const result = await window.openai.callTool('list-projects', {});
+                    console.log('Projects loaded:', result);
+                    projects = result?.structuredContent?.projects || [];
+                    render();
+                } catch (error) {
+                    console.error('Failed to load projects:', error);
+                    render('Failed to load projects. Please try again.');
+                }
+            }
+
+            // Wait for window.openai
+            async function init() {
+                let attempts = 0;
+                while (!window.openai && attempts < 50) {
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                    attempts++;
+                }
+
+                if (!window.openai) {
+                    render('ChatGPT integration not available');
+                    return;
+                }
+
+                console.log('window.openai available, loading projects...');
+                await loadProjects();
+            }
+
+            init();
+        })();
+    </script>
+</body>
+</html>

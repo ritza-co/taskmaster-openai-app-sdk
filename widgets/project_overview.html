@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Taskmaster - Project Overview</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            padding: 16px;
+            background: #f8f9fa;
+        }
+
+        .project-overview-container {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        .project-header {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .project-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 12px;
+        }
+
+        .project-description {
+            font-size: 16px;
+            color: #6b7280;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .project-meta {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .meta-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #9ca3af;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .meta-value {
+            font-size: 14px;
+            color: #1a1a1a;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-value {
+            font-size: 36px;
+            font-weight: 700;
+            color: #1a1a1a;
+            margin-bottom: 4px;
+        }
+
+        .stat-label {
+            font-size: 13px;
+            color: #6b7280;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .stat-backlog { border-left: 4px solid #9ca3af; }
+        .stat-todo { border-left: 4px solid #3b82f6; }
+        .stat-in-progress { border-left: 4px solid #8b5cf6; }
+        .stat-done { border-left: 4px solid #10b981; }
+
+        .tasks-section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .section-header {
+            font-size: 20px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 16px;
+            padding-bottom: 12px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+
+        .task-item {
+            padding: 12px;
+            border-left: 3px solid transparent;
+            margin-bottom: 8px;
+            border-radius: 6px;
+            background: #f9fafb;
+            transition: all 0.2s;
+        }
+
+        .task-item:hover {
+            background: #f3f4f6;
+        }
+
+        .task-item.backlog { border-left-color: #9ca3af; }
+        .task-item.todo { border-left-color: #3b82f6; }
+        .task-item.in-progress { border-left-color: #8b5cf6; }
+        .task-item.done { border-left-color: #10b981; }
+
+        .task-item-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: #1a1a1a;
+            margin-bottom: 4px;
+        }
+
+        .task-item-description {
+            font-size: 13px;
+            color: #6b7280;
+            margin-bottom: 8px;
+            line-height: 1.4;
+        }
+
+        .task-item-status {
+            display: inline-block;
+            padding: 3px 8px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 600;
+            text-transform: uppercase;
+        }
+
+        .status-backlog { background: #f3f4f6; color: #6b7280; }
+        .status-triage { background: #fef3c7; color: #92400e; }
+        .status-todo { background: #dbeafe; color: #1e40af; }
+        .status-in_progress { background: #c7d2fe; color: #4338ca; }
+        .status-done { background: #d1fae5; color: #065f46; }
+        .status-canceled { background: #fee2e2; color: #991b1b; }
+
+        .empty-state {
+            text-align: center;
+            padding: 60px 20px;
+            color: #9ca3af;
+        }
+
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 16px;
+        }
+
+        .timestamp {
+            font-size: 12px;
+            color: #9ca3af;
+            font-family: 'Monaco', 'Courier New', monospace;
+        }
+    </style>
+</head>
+<body>
+    <div id="taskmaster-project-root"></div>
+
+    <script type="module">
+        // Project Overview Widget for Taskmaster
+        (function() {
+            const root = document.getElementById('taskmaster-project-root');
+
+            // Get data from window.openai context
+            const getData = () => {
+                try {
+                    return window.openai?.context?.structuredContent || {};
+                } catch (e) {
+                    console.error('Failed to get data:', e);
+                    return {};
+                }
+            };
+
+            const data = getData();
+
+            const formatDate = (dateStr) => {
+                const date = new Date(dateStr);
+                return date.toLocaleString('en-US', {
+                    month: 'short',
+                    day: 'numeric',
+                    year: 'numeric',
+                    hour: '2-digit',
+                    minute: '2-digit'
+                });
+            };
+
+            const render = () => {
+                const { project, tasks = [] } = data;
+
+                if (!project) {
+                    root.innerHTML = '<div class="empty-state">No project data available</div>';
+                    return;
+                }
+
+                // Calculate task statistics
+                const statusCounts = tasks.reduce((acc, task) => {
+                    acc[task.status] = (acc[task.status] || 0) + 1;
+                    return acc;
+                }, {});
+
+                const totalTasks = tasks.length;
+                const completedTasks = statusCounts.done || 0;
+                const inProgressTasks = statusCounts.in_progress || 0;
+                const todoTasks = statusCounts.todo || 0;
+                const backlogTasks = statusCounts.backlog || 0;
+
+                const html = `
+                    <div class="project-overview-container">
+                        <div class="project-header">
+                            <h1 class="project-title">${project.name}</h1>
+                            <p class="project-description">${project.description}</p>
+                            <div class="project-meta">
+                                <div class="meta-item">
+                                    <div class="meta-label">Project ID</div>
+                                    <div class="meta-value timestamp">${project.id}</div>
+                                </div>
+                                <div class="meta-item">
+                                    <div class="meta-label">Created</div>
+                                    <div class="meta-value">${formatDate(project.created_at)}</div>
+                                </div>
+                                <div class="meta-item">
+                                    <div class="meta-label">Total Tasks</div>
+                                    <div class="meta-value">${totalTasks}</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="stats-grid">
+                            <div class="stat-card stat-backlog">
+                                <div class="stat-value">${backlogTasks}</div>
+                                <div class="stat-label">Backlog</div>
+                            </div>
+                            <div class="stat-card stat-todo">
+                                <div class="stat-value">${todoTasks}</div>
+                                <div class="stat-label">To Do</div>
+                            </div>
+                            <div class="stat-card stat-in-progress">
+                                <div class="stat-value">${inProgressTasks}</div>
+                                <div class="stat-label">In Progress</div>
+                            </div>
+                            <div class="stat-card stat-done">
+                                <div class="stat-value">${completedTasks}</div>
+                                <div class="stat-label">Done</div>
+                            </div>
+                        </div>
+
+                        ${tasks.length > 0 ? `
+                            <div class="tasks-section">
+                                <h2 class="section-header">Recent Tasks</h2>
+                                ${tasks.slice(0, 10).map(task => `
+                                    <div class="task-item ${task.status.replace('_', '-')}">
+                                        <div class="task-item-title">${task.title}</div>
+                                        <div class="task-item-description">${task.description}</div>
+                                        <span class="task-item-status status-${task.status.replace('_', '-')}">${task.status.replace('_', ' ')}</span>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : `
+                            <div class="tasks-section">
+                                <div class="empty-state">
+                                    <div class="empty-state-icon">📋</div>
+                                    <p>No tasks in this project yet</p>
+                                </div>
+                            </div>
+                        `}
+                    </div>
+                `;
+
+                root.innerHTML = html;
+            };
+
+            // Initial render
+            render();
+        })();
+    </script>
+</body>
+</html>
